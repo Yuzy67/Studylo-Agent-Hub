@@ -5,7 +5,29 @@ const router = Router();
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
+  baseURL: "https://openrouter.ai/api/v1",
 });
+
+const MODEL = "google/gemma-4-31b-it:free";
+
+function extractJSON(text: string): unknown {
+  // Try direct parse first
+  try {
+    return JSON.parse(text);
+  } catch {
+    // Find the first { ... } block in the response
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start !== -1 && end !== -1 && end > start) {
+      try {
+        return JSON.parse(text.slice(start, end + 1));
+      } catch {
+        // fall through
+      }
+    }
+    return null;
+  }
+}
 
 router.post("/flashcards", async (req, res) => {
   try {
@@ -19,33 +41,29 @@ router.post("/flashcards", async (req, res) => {
       return;
     }
 
-    const clampedCount = Math.min(Math.max(count, 3), 20);
+    const clampedCount = Math.min(Math.max(count, 3), 15);
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: MODEL,
+      max_tokens: 1500,
       messages: [
         {
           role: "system",
-          content: `You are a flashcard generator. Given notes or study material, generate exactly ${clampedCount} high-quality flashcard pairs. Each flashcard should test a specific concept, fact, or definition from the material. Return ONLY valid JSON with this structure: {"flashcards": [{"id": "1", "front": "question or term", "back": "answer or definition"}, ...]}. No markdown, no explanation, just the JSON.`,
+          content: `You are a flashcard generator. Given notes or study material, generate exactly ${clampedCount} flashcard pairs. Return ONLY a raw JSON object — no markdown, no explanation, no code fences. Use this exact format:
+{"flashcards":[{"id":"1","front":"question or term","back":"answer or definition"},{"id":"2","front":"...","back":"..."}]}`,
         },
         {
           role: "user",
-          content: notes,
+          content: `Generate ${clampedCount} flashcards from these notes:\n\n${notes}`,
         },
       ],
-      response_format: { type: "json_object" },
     });
 
-    const raw = response.choices[0]?.message?.content;
-    if (!raw) {
-      res.status(500).json({ error: "No response from AI" });
-      return;
-    }
+    const raw = response.choices[0]?.message?.content ?? "";
+    const parsed = extractJSON(raw) as { flashcards?: Array<{ id: string; front: string; back: string }> } | null;
 
-    const parsed = JSON.parse(raw) as { flashcards: Array<{ id: string; front: string; back: string }> };
-
-    if (!parsed.flashcards || !Array.isArray(parsed.flashcards)) {
-      res.status(500).json({ error: "Invalid response format" });
+    if (!parsed?.flashcards || !Array.isArray(parsed.flashcards)) {
+      res.status(500).json({ error: "Invalid response format from AI" });
       return;
     }
 

@@ -5,27 +5,30 @@ const router = Router();
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
+  baseURL: "https://openrouter.ai/api/v1",
 });
 
+const MODEL = "google/gemma-4-31b-it:free";
+
 const OUTPUT_PROMPTS: Record<string, string> = {
-  prd: `Generate a comprehensive Product Requirements Document (PRD) for this project. Include: Executive Summary, Problem Statement, Target Users, Core Features, User Flows, Success Metrics, and Out of Scope. Format in clean Markdown.`,
-  trd: `Generate a detailed Technical Requirements Document (TRD) for this project. Include: Tech Stack recommendation, Project Structure, Key Implementation Files, Environment Variables, API routes, Configuration files, and Deployment setup for Vercel. Format in clean Markdown with code blocks.`,
-  prompt: `Generate optimized AI prompts for building this project with tools like Cursor, v0, Bolt, and Lovable. Provide 3-5 different prompt variations — one for each tool. Make them detailed, specific, and ready to paste. Format in clean Markdown.`,
-  sitemap: `Generate a complete site map for this project. List all pages/routes in a hierarchical structure with: route path, page name, and one-line description of what it does. Also list all required API endpoints. Format as clean Markdown with hierarchy.`,
-  "component-map": `Generate a detailed UI component breakdown for this project. List all components organized by page/feature. For each component include: name, props, and one-line description. Format in clean Markdown.`,
-  "starter-code": `Generate production-ready boilerplate starter code for this project using Next.js 14 App Router, Tailwind CSS, and shadcn/ui. Include the key files: package.json, next.config.js, app/layout.tsx, app/page.tsx, and 2-3 core component files. Use TypeScript throughout. Output code blocks with file paths as headers.`,
-  "deploy-guide": `Generate a step-by-step Vercel deployment guide for this project. Include: pre-deployment checklist, environment variables to set, build configuration, domain setup, and common issues to watch out for. Format as a numbered guide in Markdown.`,
-  all: `Generate a complete development blueprint for this project including ALL of the following sections:
+  prd: `Generate a comprehensive Product Requirements Document (PRD). Include: Executive Summary, Problem Statement, Target Users, Core Features, User Flows, Success Metrics, and Out of Scope. Format in clean Markdown.`,
+  trd: `Generate a detailed Technical Requirements Document (TRD). Include: Tech Stack recommendation, Project Structure, Key Implementation Files, Environment Variables, API routes, and Deployment setup for Vercel. Format in Markdown with code blocks.`,
+  prompt: `Generate optimized AI prompts for building this project with Cursor, v0, Bolt, and Lovable. Provide 3-5 distinct prompt variations — one per tool. Make them detailed and ready to paste. Format in Markdown.`,
+  sitemap: `Generate a complete site map. List all pages/routes hierarchically with: route path, page name, and one-line description. Also list required API endpoints. Format in Markdown.`,
+  "component-map": `Generate a detailed UI component breakdown organized by page/feature. For each component include: name, props, and one-line description. Format in Markdown.`,
+  "starter-code": `Generate production-ready boilerplate using Next.js 14 App Router, Tailwind CSS, and shadcn/ui. Include: package.json, next.config.js, app/layout.tsx, app/page.tsx, and 2-3 core component files. Use TypeScript throughout with file paths as headers.`,
+  "deploy-guide": `Generate a step-by-step Vercel deployment guide including: pre-deployment checklist, environment variables, build configuration, domain setup, and common issues to watch out for. Format as a numbered Markdown guide.`,
+  all: `Generate a complete development blueprint with ALL of the following sections:
 
 1. **PRD** — Product Requirements Document
-2. **TRD** — Technical Requirements Document  
+2. **TRD** — Technical Requirements Document
 3. **AI Prompts** — Ready-to-use prompts for Cursor, v0, Bolt
 4. **Sitemap** — All pages and routes
 5. **Component Map** — UI component breakdown
 6. **Starter Code** — Key boilerplate files
 7. **Vercel Deploy Guide** — Deployment steps
 
-Format everything in clean, structured Markdown. Use clear section headers for each part.`,
+Format everything in structured Markdown with clear section headers.`,
 };
 
 router.post("/generate", async (req, res) => {
@@ -62,8 +65,9 @@ router.post("/generate", async (req, res) => {
     res.setHeader("Cache-Control", "no-cache");
 
     const stream = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: MODEL,
       stream: true,
+      max_tokens: 2048,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: `Project idea: ${projectIdea}` },
