@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Studylo API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: ai
+    description: AI operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,115 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /chat:
+    post:
+      operationId: chat
+      tags: [ai]
+      summary: Chat with Studylo AI (streaming)
+      description: Sends messages to the AI and returns a streaming response. Use fetch with ReadableStream on the client.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatInput"
+      responses:
+        "200":
+          description: Streaming text response
+          content:
+            text/plain:
+              schema:
+                type: string
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /generate:
+    post:
+      operationId: generate
+      tags: [ai]
+      summary: Generate dev docs (streaming)
+      description: Generates PRD, TRD, sitemap, component maps, or starter code for a project idea.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateInput"
+      responses:
+        "200":
+          description: Streaming text response
+          content:
+            text/plain:
+              schema:
+                type: string
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /flashcards:
+    post:
+      operationId: createFlashcards
+      tags: [ai]
+      summary: Generate flashcards from notes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlashcardsInput"
+      responses:
+        "200":
+          description: Generated flashcards
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlashcardsResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /summarize:
+    post:
+      operationId: summarizeNotes
+      tags: [ai]
+      summary: Summarize notes and extract key terms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SummarizeInput"
+      responses:
+        "200":
+          description: Summary result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummarizeResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +145,113 @@ components:
       required:
         - status
 
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    ChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+      required:
+        - role
+        - content
+
+    ChatInput:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        mode:
+          type: string
+          enum: [study, research, devtools, vibe-coder, notes]
+      required:
+        - messages
+        - mode
+
+    GenerateInput:
+      type: object
+      properties:
+        projectIdea:
+          type: string
+        outputType:
+          type: string
+          enum: [prd, trd, prompt, sitemap, component-map, starter-code, deploy-guide, all]
+        framework:
+          type: string
+          enum: [nextjs, react, vue, vanilla]
+      required:
+        - projectIdea
+        - outputType
+
+    Flashcard:
+      type: object
+      properties:
+        id:
+          type: string
+        front:
+          type: string
+        back:
+          type: string
+      required:
+        - id
+        - front
+        - back
+
+    FlashcardsInput:
+      type: object
+      properties:
+        notes:
+          type: string
+        count:
+          type: integer
+          minimum: 3
+          maximum: 20
+      required:
+        - notes
+
+    FlashcardsResult:
+      type: object
+      properties:
+        flashcards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Flashcard"
+      required:
+        - flashcards
+
+    SummarizeInput:
+      type: object
+      properties:
+        notes:
+          type: string
+      required:
+        - notes
+
+    SummarizeResult:
+      type: object
+      properties:
+        summary:
+          type: string
+        keyTerms:
+          type: array
+          items:
+            type: string
+        bulletPoints:
+          type: array
+          items:
+            type: string
+      required:
+        - summary
+        - keyTerms
+        - bulletPoints
