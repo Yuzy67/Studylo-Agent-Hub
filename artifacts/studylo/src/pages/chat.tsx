@@ -1,24 +1,80 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { useChatStore, useProfileStore, type Message } from '@/lib/store';
-import { Copy, RefreshCw, Send, Plus, BookOpen, Code2, Search, Zap, Notebook } from 'lucide-react';
+import { Copy, Send, Plus, BookOpen, Code2, Search, Zap, Notebook, ExternalLink, Globe } from 'lucide-react';
 import { marked } from 'marked';
 
 marked.setOptions({ breaks: true });
 
+// Sentinel for sources injected at end of stream
+const SOURCES_START = '<!--studylo-sources:';
+const SOURCES_END = ':studylo-sources-->';
+
+interface WebSource { title: string; url: string; snippet: string; }
+
+function parseSources(text: string): { clean: string; sources: WebSource[] } {
+  const idx = text.indexOf(SOURCES_START);
+  if (idx === -1) return { clean: text, sources: [] };
+  const endIdx = text.indexOf(SOURCES_END, idx);
+  if (endIdx === -1) return { clean: text.slice(0, idx), sources: [] };
+  const jsonStr = text.slice(idx + SOURCES_START.length, endIdx);
+  try {
+    return { clean: text.slice(0, idx).trimEnd(), sources: JSON.parse(jsonStr) as WebSource[] };
+  } catch {
+    return { clean: text.slice(0, idx), sources: [] };
+  }
+}
+
+function domainOf(url: string): string {
+  try { return new URL(url).hostname.replace('www.', ''); } catch { return url; }
+}
+
 const MODES = [
-  { id: 'study', label: 'Study', icon: BookOpen },
-  { id: 'research', label: 'Research', icon: Search },
-  { id: 'devtools', label: 'Dev Tools', icon: Code2 },
-  { id: 'vibe-coder', label: 'Vibe Coder', icon: Zap },
-  { id: 'notes', label: 'Notes', icon: Notebook },
+  { id: 'study',      label: 'Study',      icon: BookOpen },
+  { id: 'research',   label: 'Research',   icon: Search   },
+  { id: 'devtools',   label: 'Dev Tools',  icon: Code2    },
+  { id: 'vibe-coder', label: 'Vibe Coder', icon: Zap      },
+  { id: 'notes',      label: 'Notes',      icon: Notebook },
 ] as const;
 
 type ModeId = typeof MODES[number]['id'];
 
-function MessageBubble({ msg, onCopy }: { msg: Message; onCopy: (text: string) => void }) {
+function SourceCards({ sources }: { sources: WebSource[] }) {
+  if (!sources.length) return null;
+  return (
+    <div className="mt-3 space-y-1">
+      <div className="flex items-center gap-1.5 mb-2">
+        <Globe className="w-3 h-3 text-primary/60" />
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">Sources</span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {sources.map((src, i) => (
+          <a
+            key={i}
+            href={src.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary/5 border border-primary/15 hover:border-primary/40 hover:bg-primary/10 transition-all duration-150 text-xs max-w-[200px]"
+            title={src.snippet}
+          >
+            <span className="w-4 h-4 rounded flex-shrink-0 bg-primary/20 text-primary text-[9px] font-bold flex items-center justify-center">
+              {i + 1}
+            </span>
+            <span className="truncate text-muted-foreground group-hover:text-foreground transition-colors">
+              {domainOf(src.url)}
+            </span>
+            <ExternalLink className="w-2.5 h-2.5 text-muted-foreground/40 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MessageBubble({ msg, onCopy }: { msg: Message & { sources?: WebSource[] }; onCopy: (t: string) => void }) {
   const isUser = msg.role === 'user';
-  const html = !isUser ? marked.parse(msg.content) as string : null;
+  const { clean, sources } = msg.role === 'assistant' ? parseSources(msg.content) : { clean: msg.content, sources: msg.sources ?? [] };
+  const html = !isUser ? marked.parse(clean) as string : null;
 
   return (
     <div className={`flex gap-3 group ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -28,24 +84,25 @@ function MessageBubble({ msg, onCopy }: { msg: Message; onCopy: (text: string) =
         </div>
       )}
       <div className={`max-w-[82%] flex flex-col gap-1 ${isUser ? 'items-end' : 'items-start'}`}>
-        <div
-          className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-            isUser
-              ? 'bg-primary text-primary-foreground rounded-br-sm shadow-[0_0_20px_rgba(124,58,237,0.2)]'
-              : 'glass-panel border-l-2 border-l-primary rounded-bl-sm text-foreground'
-          }`}
-        >
+        <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
+          isUser
+            ? 'bg-primary text-primary-foreground rounded-br-sm shadow-[0_0_20px_rgba(124,58,237,0.2)]'
+            : 'glass-panel border-l-2 border-l-primary rounded-bl-sm text-foreground'
+        }`}>
           {isUser ? (
             <p className="whitespace-pre-wrap">{msg.content}</p>
           ) : (
-            <div
-              className="prose prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-pre:bg-black/40 prose-pre:rounded-lg prose-pre:border prose-pre:border-primary/10 prose-code:text-primary prose-code:font-mono prose-code:text-xs prose-headings:font-serif"
-              dangerouslySetInnerHTML={{ __html: html || '' }}
-            />
+            <>
+              <div
+                className="prose prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-pre:bg-black/40 prose-pre:rounded-lg prose-pre:border prose-pre:border-primary/10 prose-code:text-primary prose-code:font-mono prose-code:text-xs prose-headings:font-serif"
+                dangerouslySetInnerHTML={{ __html: html || '' }}
+              />
+              <SourceCards sources={sources} />
+            </>
           )}
         </div>
         <button
-          onClick={() => onCopy(msg.content)}
+          onClick={() => onCopy(clean)}
           className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground p-1"
           title="Copy"
         >
@@ -61,18 +118,25 @@ function MessageBubble({ msg, onCopy }: { msg: Message; onCopy: (text: string) =
   );
 }
 
-function TypingIndicator() {
+function TypingIndicator({ searching }: { searching?: boolean }) {
   return (
     <div className="flex gap-3 justify-start">
       <div className="w-7 h-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center flex-shrink-0">
         <span className="text-primary text-xs font-mono font-bold">S</span>
       </div>
       <div className="glass-panel border-l-2 border-l-primary rounded-2xl rounded-bl-sm px-4 py-3">
-        <div className="flex gap-1 items-center h-4">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms' }} />
-          <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: '150ms' }} />
-          <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: '300ms' }} />
-        </div>
+        {searching ? (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Globe className="w-3 h-3 text-primary animate-pulse" />
+            <span className="animate-pulse">Searching the web…</span>
+          </div>
+        ) : (
+          <div className="flex gap-1 items-center h-4">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms' }} />
+            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: '150ms' }} />
+            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: '300ms' }} />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -91,8 +155,7 @@ export default function ChatPage() {
   const [mode, setMode] = useState<ModeId>(modeFromUrl);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
-  const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [searching, setSearching] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -112,9 +175,10 @@ export default function ChatPage() {
 
   const handleCopy = async (text: string) => {
     await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
   };
+
+  const SEARCH_KEYWORDS = ['current','latest','today','recent','now','news','2024','2025','2026','trending','live','price','weather','who is','what is happening'];
+  const mightSearch = mode === 'research' || SEARCH_KEYWORDS.some(k => input.toLowerCase().includes(k));
 
   const sendMessage = useCallback(async (text?: string) => {
     const content = (text ?? input).trim();
@@ -132,14 +196,16 @@ export default function ChatPage() {
 
     const assistantMsgId = crypto.randomUUID();
     addMessage(sessionId, { id: assistantMsgId, role: 'assistant', content: '', mode });
-    setStreamingMsgId(assistantMsgId);
     setStreaming(true);
+
+    // Show "searching" state for research mode or keyword hits
+    const willSearch = mode === 'research' || SEARCH_KEYWORDS.some(k => content.toLowerCase().includes(k));
+    if (willSearch) setSearching(true);
 
     const currentSession = sessions.find(s => s.id === sessionId);
     const historyMessages = (currentSession?.messages || [])
       .filter(m => m.id !== assistantMsgId)
-      .map(m => ({ role: m.role, content: m.content }));
-
+      .map(m => ({ role: m.role, content: parseSources(m.content).clean }));
     historyMessages.push({ role: 'user', content });
 
     try {
@@ -153,10 +219,11 @@ export default function ChatPage() {
         signal: controller.signal,
       });
 
+      setSearching(false);
+
       if (!response.ok || !response.body) {
         updateMessage(sessionId, assistantMsgId, 'Sorry, something went wrong. Please try again.');
         setStreaming(false);
-        setStreamingMsgId(null);
         return;
       }
 
@@ -171,33 +238,35 @@ export default function ChatPage() {
         updateMessage(sessionId, assistantMsgId, accumulated);
       }
     } catch (err: unknown) {
+      setSearching(false);
       if ((err as Error).name !== 'AbortError') {
         updateMessage(sessionId, assistantMsgId, 'Sorry, something went wrong. Please try again.');
       }
     } finally {
       setStreaming(false);
-      setStreamingMsgId(null);
+      setSearching(false);
       abortRef.current = null;
       inputRef.current?.focus();
     }
   }, [input, streaming, sessionIdFromUrl, activeSessionId, sessions, mode, createSession, addMessage, updateMessage, setLocation, setActiveSession]);
-
-  const handleRegenerate = () => {
-    if (!activeSession || activeSession.messages.length < 2) return;
-    const lastUser = [...activeSession.messages].reverse().find(m => m.role === 'user');
-    if (lastUser) sendMessage(lastUser.content);
-  };
 
   const handleNewChat = () => {
     const id = createSession('New Chat');
     setLocation(`/chat?id=${id}&mode=${mode}`);
   };
 
+  const modeDesc: Record<ModeId, string> = {
+    study: 'Step-by-step academic help',
+    research: 'Live web search + evidence-based answers',
+    devtools: 'PRDs, TRDs, and production code',
+    'vibe-coder': 'Ship your idea fast',
+    notes: 'Summarize and study notes',
+  };
+
   return (
     <div className="flex h-full dark">
-      {/* Main chat area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Mode selector bar */}
+        {/* Mode bar */}
         <div className="flex items-center gap-1.5 px-4 py-2 border-b border-primary/10 bg-background/80 backdrop-blur-md flex-wrap">
           <button
             onClick={handleNewChat}
@@ -215,8 +284,12 @@ export default function ChatPage() {
                   : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
               }`}
             >
-              <m.icon className="w-3 h-3" />
+              {m.id === 'research' && <Globe className="w-3 h-3" />}
+              {m.id !== 'research' && <m.icon className="w-3 h-3" />}
               {m.label}
+              {m.id === 'research' && (
+                <span className="ml-0.5 text-[9px] font-mono text-primary/70 bg-primary/10 px-1 rounded">LIVE</span>
+              )}
             </button>
           ))}
         </div>
@@ -231,54 +304,46 @@ export default function ChatPage() {
               <div>
                 <h2 className="font-serif text-lg font-semibold text-foreground mb-1">Ask Studylo anything</h2>
                 <p className="text-sm text-muted-foreground max-w-xs">
-                  Mode: <span className="text-primary font-medium">{MODES.find(m => m.id === mode)?.label}</span> — {
-                    mode === 'study' ? 'Step-by-step academic help' :
-                    mode === 'research' ? 'Evidence-based deep dives' :
-                    mode === 'devtools' ? 'PRDs, TRDs, and code' :
-                    mode === 'vibe-coder' ? 'Ship your idea fast' :
-                    'Summarize and study notes'
-                  }
+                  Mode: <span className="text-primary font-medium">{MODES.find(m => m.id === mode)?.label}</span>
+                  {' — '}{modeDesc[mode]}
                 </p>
+                {mode === 'research' && (
+                  <div className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground/60">
+                    <Globe className="w-3 h-3 text-primary/50" />
+                    <span>Wikipedia + DuckDuckGo search enabled</span>
+                  </div>
+                )}
               </div>
             </div>
           )}
           {messages.map(msg => (
-            <MessageBubble key={msg.id} msg={msg} onCopy={handleCopy} />
+            <MessageBubble key={msg.id} msg={msg as any} onCopy={handleCopy} />
           ))}
-          {streaming && streamingMsgId === null && <TypingIndicator />}
+          {streaming && (searching ? <TypingIndicator searching /> : messages[messages.length-1]?.content === '' && <TypingIndicator />)}
           <div ref={bottomRef} />
         </div>
 
-        {/* Input bar */}
+        {/* Input */}
         <div className="px-4 pb-4 pt-2 border-t border-primary/10 bg-background/80 backdrop-blur-md">
-          {messages.length > 1 && (
-            <div className="flex justify-end mb-2">
-              <button
-                onClick={handleRegenerate}
-                disabled={streaming}
-                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors disabled:opacity-40"
-              >
-                <RefreshCw className="w-3 h-3" /> Regenerate
-              </button>
-            </div>
-          )}
           <div className="relative glass-panel rounded-2xl overflow-hidden focus-within:border-primary/40 focus-within:shadow-[0_0_20px_rgba(124,58,237,0.1)] transition-all duration-200">
             <textarea
               ref={inputRef}
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  sendMessage();
-                }
+                if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
               }}
-              placeholder={`Ask in ${MODES.find(m => m.id === mode)?.label} mode... (Shift+Enter for new line)`}
+              placeholder={`Ask in ${MODES.find(m => m.id === mode)?.label} mode…${mode === 'research' ? ' (searches web live)' : ''} Shift+Enter for new line`}
               rows={3}
               disabled={streaming}
               className="w-full bg-transparent px-4 pt-3 pb-12 text-foreground placeholder:text-muted-foreground/50 resize-none outline-none text-sm disabled:opacity-60"
             />
-            <div className="absolute bottom-3 right-3">
+            <div className="absolute bottom-3 right-3 flex items-center gap-2">
+              {mightSearch && input.trim() && (
+                <span className="hidden sm:flex items-center gap-1 text-[10px] text-primary/60 font-mono">
+                  <Globe className="w-2.5 h-2.5" /> will search
+                </span>
+              )}
               <button
                 onClick={() => sendMessage()}
                 disabled={!input.trim() || streaming}
