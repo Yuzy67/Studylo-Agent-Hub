@@ -19,30 +19,16 @@ const queryClient = new QueryClient({
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/chat">
-        <Layout>
-          <ChatPage />
-        </Layout>
-      </Route>
-      <Route path="/dev-tools">
-        <Layout>
-          <DevTools />
-        </Layout>
-      </Route>
-      <Route path="/study">
-        <Layout>
-          <Study />
-        </Layout>
-      </Route>
-      <Route path="/notes">
-        <Layout>
-          <Notes />
-        </Layout>
-      </Route>
-      <Route component={NotFound} />
-    </Switch>
+    <Layout>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/chat" component={ChatPage} />
+        <Route path="/dev-tools" component={DevTools} />
+        <Route path="/study" component={Study} />
+        <Route path="/notes" component={Notes} />
+        <Route component={NotFound} />
+      </Switch>
+    </Layout>
   );
 }
 
