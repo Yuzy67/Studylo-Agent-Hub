@@ -1,0 +1,1 @@
+- [Clerk auth setup](clerk-auth-setup.md) — Replit-managed Clerk provisioned; key details for this project's auth wiring.

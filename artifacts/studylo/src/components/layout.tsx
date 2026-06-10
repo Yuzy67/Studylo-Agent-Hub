@@ -1,20 +1,22 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useChatStore, useProfileStore } from '@/lib/store';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { useUser, useClerk } from '@clerk/react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { StudyloLogo } from '@/components/StudyloLogo';
 import {
   MessageSquare, BookOpen, Code2, Notebook,
-  Settings, Plus, Menu, X, Home, Zap, Trash2, ChevronRight
+  Settings, Plus, Menu, X, Home, Trash2, ChevronRight, LogOut
 } from 'lucide-react';
 
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
 const NAV_ITEMS = [
-  { icon: Home,          label: 'Home',      sub: 'Dashboard & quick start', href: '/' },
+  { icon: Home,          label: 'Home',      sub: 'Dashboard & quick start', href: '/home' },
   { icon: MessageSquare, label: 'Chat',      sub: 'AI conversation modes',   href: '/chat' },
   { icon: Code2,         label: 'Dev Tools', sub: 'Blueprints & code gen',   href: '/dev-tools' },
   { icon: BookOpen,      label: 'Study',     sub: 'Step-by-step tutor',      href: '/study' },
@@ -23,17 +25,27 @@ const NAV_ITEMS = [
 
 function SettingsDialog() {
   const { profile, updateProfile } = useProfileStore();
+  const { user } = useUser();
+  const { signOut } = useClerk();
+
+  const displayName = user?.firstName
+    ? `${user.firstName}${user.lastName ? ' ' + user.lastName : ''}`
+    : user?.emailAddresses?.[0]?.emailAddress?.split('@')[0] ?? profile.name;
+  const initials = displayName.substring(0, 2).toUpperCase();
+  const avatarUrl = user?.imageUrl;
+
   return (
     <Dialog>
       <DialogTrigger asChild>
         <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/[0.04] transition-all duration-150 group text-left border border-transparent hover:border-white/[0.06]">
           <Avatar className="w-8 h-8 border border-purple-500/30 bg-purple-900/30 flex-shrink-0">
+            {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
             <AvatarFallback className="bg-transparent text-purple-300 text-xs font-semibold">
-              {profile.name.substring(0, 2).toUpperCase()}
+              {initials}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground truncate">{profile.name}</p>
+            <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
             <p className="text-xs text-muted-foreground truncate">Manage settings</p>
           </div>
           <Settings className="w-3.5 h-3.5 text-muted-foreground/50 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
@@ -49,16 +61,22 @@ function SettingsDialog() {
           </DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 py-1">
-          <div className="grid gap-2">
-            <Label htmlFor="display-name" className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Display Name</Label>
-            <Input
-              id="display-name"
-              value={profile.name}
-              onChange={e => updateProfile({ name: e.target.value })}
-              className="bg-white/[0.03] border-white/10 focus:border-purple-500/40 h-9 text-sm"
-              placeholder="Your name"
-            />
+          {/* User profile info */}
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-purple-500/[0.06] border border-purple-500/15">
+            <Avatar className="w-10 h-10 border border-purple-500/30">
+              {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
+              <AvatarFallback className="bg-purple-900/40 text-purple-300 text-sm font-semibold">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
+              <p className="text-xs text-muted-foreground/60 truncate">
+                {user?.emailAddresses?.[0]?.emailAddress ?? 'Signed in'}
+              </p>
+            </div>
           </div>
+
           <div className="grid gap-2">
             <Label htmlFor="default-mode" className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Default Chat Mode</Label>
             <Select value={profile.defaultMode} onValueChange={(v: string) => updateProfile({ defaultMode: v as any })}>
@@ -81,7 +99,17 @@ function SettingsDialog() {
             </div>
             <Switch checked disabled className="opacity-60" />
           </div>
-          <div className="text-center pt-1">
+
+          {/* Sign out */}
+          <button
+            onClick={() => signOut({ redirectUrl: basePath || "/" })}
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-red-500/[0.06] border border-red-500/15 text-red-400/80 hover:bg-red-500/10 hover:text-red-400 transition-all text-sm font-medium"
+          >
+            <LogOut className="w-4 h-4" />
+            Sign Out
+          </button>
+
+          <div className="text-center">
             <p className="text-[11px] text-muted-foreground/40 font-mono">Studylo v1.0 · AI Study & Dev Companion</p>
           </div>
         </div>
