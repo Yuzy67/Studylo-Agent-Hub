@@ -90,17 +90,17 @@ export default function DevTools() {
   const selectedOutput = OUTPUT_TYPES.find(t => t.id === outputType)!;
 
   return (
-    <div className="min-h-full p-5 max-w-4xl mx-auto dark">
+    <div className="min-h-full p-4 sm:p-5 max-w-4xl mx-auto dark">
 
       {/* Header */}
-      <div className="mb-7 pt-1">
-        <div className="flex items-center gap-3 mb-1">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center">
-            <Code2 className="w-5 h-5 text-emerald-400" />
+      <div className="mb-6 pt-1">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
+            <Code2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
           </div>
-          <div>
-            <h1 className="font-serif text-xl font-bold text-foreground leading-none">Dev Co-Pilot</h1>
-            <p className="text-xs text-muted-foreground/60 mt-0.5">Describe your project — get a full development blueprint in seconds</p>
+          <div className="min-w-0">
+            <h1 className="font-serif text-lg sm:text-xl font-bold text-foreground leading-none">Dev Co-Pilot</h1>
+            <p className="text-xs text-muted-foreground/60 mt-0.5 leading-relaxed">Describe your project — get a full development blueprint in seconds</p>
           </div>
         </div>
       </div>
@@ -125,7 +125,7 @@ export default function DevTools() {
           <label className="block text-[10px] font-semibold text-muted-foreground/50 mb-2.5 uppercase tracking-[0.12em]">
             What to generate
           </label>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {OUTPUT_TYPES.map(type => {
               const Icon = type.icon;
               return (
@@ -133,13 +133,13 @@ export default function DevTools() {
                   key={type.id}
                   onClick={() => setOutputType(type.id)}
                   title={type.desc}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 border ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 border ${
                     outputType === type.id
                       ? 'bg-emerald-500/12 text-emerald-300 border-emerald-500/28 shadow-[0_3px_0_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.05)] -translate-y-px'
                       : 'bg-white/[0.03] text-muted-foreground/70 border-white/[0.06] hover:bg-white/[0.05] hover:border-white/10 hover:text-foreground'
                   }`}
                 >
-                  <Icon className="w-3 h-3" />
+                  <Icon className="w-3 h-3 flex-shrink-0" />
                   {type.label}
                 </button>
               );
@@ -147,7 +147,7 @@ export default function DevTools() {
           </div>
           {selectedOutput && (
             <p className="text-[10px] text-muted-foreground/40 mt-2 flex items-center gap-1">
-              <selectedOutput.icon className="w-3 h-3 text-emerald-400/60" />
+              <selectedOutput.icon className="w-3 h-3 text-emerald-400/60 flex-shrink-0" />
               {selectedOutput.desc}
             </p>
           )}
@@ -158,20 +158,20 @@ export default function DevTools() {
           <label className="block text-[10px] font-semibold text-muted-foreground/50 mb-2.5 uppercase tracking-[0.12em]">
             Framework
           </label>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {FRAMEWORKS.map(fw => (
               <button
                 key={fw.id}
                 onClick={() => setFramework(fw.id)}
                 title={fw.sub}
-                className={`flex flex-col items-start px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-150 border font-mono min-w-[80px] ${
+                className={`flex flex-col items-start px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 border font-mono ${
                   framework === fw.id
                     ? 'bg-violet-500/12 text-violet-300 border-violet-500/28 shadow-[0_3px_0_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.05)] -translate-y-px'
                     : 'bg-white/[0.03] text-muted-foreground/70 border-white/[0.06] hover:bg-white/[0.05] hover:border-white/10 hover:text-foreground'
                 }`}
               >
-                <span className="font-semibold">{fw.label}</span>
-                <span className="text-[9px] opacity-50 font-sans">{fw.sub}</span>
+                <span className="font-semibold text-[11px]">{fw.label}</span>
+                <span className="text-[9px] opacity-50 font-sans mt-0.5">{fw.sub}</span>
               </button>
             ))}
           </div>
@@ -182,10 +182,10 @@ export default function DevTools() {
       <button
         onClick={handleGenerate}
         disabled={!idea.trim() || loading}
-        className="clay-btn px-6 py-2.5 rounded-xl text-sm mb-6"
+        className="clay-btn px-5 sm:px-6 py-2.5 rounded-xl text-sm mb-6 w-full sm:w-auto justify-center"
       >
         {loading ? (
-          <><Loader2 className="w-4 h-4 animate-spin" /> Generating {selectedOutput.label}…</>
+          <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
         ) : (
           <><Zap className="w-4 h-4" /> Generate {outputType === 'all' ? 'Full Blueprint' : selectedOutput.label}</>
         )}
@@ -194,33 +194,33 @@ export default function DevTools() {
       {/* Output panel */}
       {(output || loading) && (
         <div className="glass-panel rounded-2xl overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-3 border-b border-white/[0.06]">
-            <div className="flex items-center gap-2">
-              <selectedOutput.icon className="w-3.5 h-3.5 text-emerald-400/70" />
-              <span className="text-xs font-medium text-muted-foreground/70">
+          <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-white/[0.06]">
+            <div className="flex items-center gap-2 min-w-0">
+              <selectedOutput.icon className="w-3.5 h-3.5 text-emerald-400/70 flex-shrink-0" />
+              <span className="text-xs font-medium text-muted-foreground/70 truncate">
                 {selectedOutput.label} Output
               </span>
               {loading && (
-                <div className="flex gap-1 ml-2">
+                <div className="flex gap-1 ml-2 flex-shrink-0">
                   <span className="w-1 h-1 rounded-full bg-emerald-400 animate-bounce" style={{ animationDelay: '0ms' }} />
                   <span className="w-1 h-1 rounded-full bg-emerald-400 animate-bounce" style={{ animationDelay: '150ms' }} />
                   <span className="w-1 h-1 rounded-full bg-emerald-400 animate-bounce" style={{ animationDelay: '300ms' }} />
                 </div>
               )}
-              {!loading && output && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400/60 ml-1" />}
+              {!loading && output && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400/60 ml-1 flex-shrink-0" />}
             </div>
             {output && !loading && (
-              <div className="flex gap-1.5">
+              <div className="flex gap-1.5 flex-shrink-0">
                 <button
                   onClick={handleCopy}
-                  className="clay-ghost flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs"
+                  className="clay-ghost flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs"
                 >
                   <Copy className="w-3 h-3" />
                   {copied ? 'Copied!' : 'Copy'}
                 </button>
                 <button
                   onClick={handleDownload}
-                  className="clay-ghost flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs"
+                  className="clay-ghost flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs"
                 >
                   <Download className="w-3 h-3" />
                   .md
@@ -228,7 +228,7 @@ export default function DevTools() {
               </div>
             )}
           </div>
-          <div className="p-5 max-h-[600px] overflow-y-auto">
+          <div className="p-4 sm:p-5 max-h-[500px] overflow-y-auto">
             {loading && !output && (
               <div className="flex flex-col gap-3">
                 {[80, 60, 90, 55, 75].map((w, i) => (
@@ -238,7 +238,7 @@ export default function DevTools() {
             )}
             {output && (
               <div
-                className="prose prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-pre:bg-black/30 prose-pre:rounded-xl prose-pre:border prose-pre:border-white/[0.06] prose-code:text-emerald-300 prose-code:font-mono prose-code:text-xs prose-headings:font-serif prose-headings:text-foreground prose-strong:text-foreground/90"
+                className="prose prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-pre:bg-black/30 prose-pre:rounded-xl prose-pre:border prose-pre:border-white/[0.06] prose-pre:overflow-x-auto prose-code:text-emerald-300 prose-code:font-mono prose-code:text-xs prose-headings:font-serif prose-headings:text-foreground prose-strong:text-foreground/90"
                 dangerouslySetInnerHTML={{ __html: htmlOutput }}
               />
             )}

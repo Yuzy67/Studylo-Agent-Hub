@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
-import { useChatStore, useProfileStore } from '@/lib/store';
-import { ArrowRight, BookOpen, Code2, Search, Notebook, Zap, Globe } from 'lucide-react';
+import { useChatStore } from '@/lib/store';
+import { useUser } from '@clerk/react';
+import { ArrowRight, BookOpen, Code2, Notebook, Zap, Globe } from 'lucide-react';
 import { StudyloLogo } from '@/components/StudyloLogo';
 
 const MODES = [
@@ -75,7 +76,9 @@ export default function Home() {
   const [selectedMode, setSelectedMode] = useState<ModeId>('study');
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
   const { createSession, addMessage } = useChatStore();
-  const { profile } = useProfileStore();
+  const { user } = useUser();
+
+  const firstName = user?.firstName ?? user?.emailAddresses?.[0]?.emailAddress?.split('@')[0] ?? 'there';
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -101,8 +104,8 @@ export default function Home() {
   const selected = MODES.find(m => m.id === selectedMode)!;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-16 relative overflow-hidden dark">
-      {/* Subtle ambient — much more muted than before */}
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 relative overflow-hidden dark">
+      {/* Ambient */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-60 -left-40 w-[500px] h-[500px] rounded-full bg-purple-900/20 blur-[140px]" />
         <div className="absolute -bottom-40 right-0 w-[350px] h-[350px] rounded-full bg-violet-900/15 blur-[120px]" />
@@ -111,32 +114,32 @@ export default function Home() {
       <div className="w-full max-w-2xl mx-auto relative z-10 flex flex-col items-center">
 
         {/* Logo + brand */}
-        <div className="flex items-center gap-3 mb-10">
-          <StudyloLogo size={40} />
+        <div className="flex items-center gap-3 mb-8">
+          <StudyloLogo size={36} />
           <div>
-            <h1 className="font-serif font-bold text-2xl text-foreground leading-none">Studylo</h1>
+            <h1 className="font-serif font-bold text-xl text-foreground leading-none">Studylo</h1>
             <p className="text-xs text-muted-foreground/60 font-mono mt-0.5">AI Study & Dev Companion</p>
           </div>
         </div>
 
         {/* Headline */}
-        <div className="text-center mb-3">
-          <h2 className="font-serif text-4xl md:text-5xl font-bold leading-tight text-foreground mb-3">
+        <div className="text-center mb-2">
+          <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold leading-tight text-foreground mb-3">
             Learn deeper.{' '}
             <span className="text-purple-400">Build smarter.</span>
           </h2>
-          <p className="text-muted-foreground text-sm md:text-base max-w-sm mx-auto leading-relaxed">
+          <p className="text-muted-foreground text-sm max-w-sm mx-auto leading-relaxed">
             Pick a mode, ask anything — your AI companion for studying, research, and building ideas.
           </p>
         </div>
 
-        {/* Mode selector — card grid */}
-        <div className="grid grid-cols-5 gap-2 w-full mb-6 mt-8">
+        {/* Mode selector — 3 cols on mobile, 5 on sm+ */}
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 w-full mb-5 mt-7">
           {MODES.map(mode => (
             <button
               key={mode.id}
               onClick={() => setSelectedMode(mode.id)}
-              className={`relative flex flex-col items-center gap-2 py-3 px-2 rounded-2xl border transition-all duration-200 text-center ${
+              className={`relative flex flex-col items-center gap-1.5 py-3 px-2 rounded-2xl border transition-all duration-200 text-center ${
                 selectedMode === mode.id
                   ? `bg-gradient-to-b ${mode.color} ${mode.border} shadow-[0_4px_0_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.08)] -translate-y-0.5`
                   : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/10'
@@ -144,11 +147,11 @@ export default function Home() {
               title={mode.detail}
             >
               <mode.icon className={`w-4 h-4 ${selectedMode === mode.id ? mode.iconColor : 'text-muted-foreground/50'}`} />
-              <span className={`text-[11px] font-semibold leading-none ${selectedMode === mode.id ? 'text-foreground' : 'text-muted-foreground/60'}`}>
+              <span className={`text-[10px] sm:text-[11px] font-semibold leading-none ${selectedMode === mode.id ? 'text-foreground' : 'text-muted-foreground/60'}`}>
                 {mode.label}
               </span>
-              {mode.badge && (
-                <span className="absolute -top-1.5 -right-1 text-[8px] font-bold px-1 py-0.5 rounded bg-sky-500/80 text-white leading-none">
+              {'badge' in mode && mode.badge && (
+                <span className="absolute -top-1.5 -right-1 text-[7px] sm:text-[8px] font-bold px-1 py-0.5 rounded bg-sky-500/80 text-white leading-none">
                   {mode.badge}
                 </span>
               )}
@@ -158,15 +161,15 @@ export default function Home() {
 
         {/* Selected mode description */}
         <div className="flex items-center gap-2 mb-4 text-xs text-muted-foreground/60">
-          <selected.icon className={`w-3.5 h-3.5 ${selected.iconColor}`} />
+          <selected.icon className={`w-3.5 h-3.5 flex-shrink-0 ${selected.iconColor}`} />
           <span className="font-medium text-muted-foreground/80">{selected.label} mode</span>
-          <span>·</span>
-          <span>{selected.detail}</span>
+          <span className="hidden sm:inline">·</span>
+          <span className="hidden sm:inline">{selected.detail}</span>
         </div>
 
-        {/* Chat input */}
+        {/* Chat input — properly uses absolute positioning for the button */}
         <form onSubmit={handleSubmit} className="w-full">
-          <div className="glass-panel rounded-2xl overflow-hidden transition-all duration-300 focus-within:border-purple-500/30">
+          <div className="glass-panel rounded-2xl overflow-hidden transition-all duration-300 focus-within:border-purple-500/30 relative">
             <textarea
               value={input}
               onChange={e => setInput(e.target.value)}
@@ -175,14 +178,14 @@ export default function Home() {
               }}
               placeholder={PLACEHOLDERS[placeholderIdx]}
               rows={3}
-              className="w-full bg-transparent px-5 pt-4 pb-14 text-foreground placeholder:text-muted-foreground/35 resize-none outline-none text-sm leading-relaxed"
+              className="w-full bg-transparent px-4 pt-4 pb-14 text-foreground placeholder:text-muted-foreground/35 resize-none outline-none text-sm leading-relaxed"
             />
-            <div className="absolute bottom-3 right-3 flex items-center gap-2" style={{ position: 'relative', bottom: 0, marginTop: -44, marginRight: 12, display: 'flex', justifyContent: 'flex-end', paddingBottom: 12, paddingRight: 4 }}>
-              <span className="text-[11px] text-muted-foreground/40 hidden sm:block">{selected.desc}</span>
+            <div className="absolute bottom-3 left-4 right-3 flex items-center justify-between">
+              <span className="text-[11px] text-muted-foreground/40 hidden sm:block truncate">{selected.desc}</span>
               <button
                 type="submit"
                 disabled={!input.trim()}
-                className="clay-btn px-4 py-2 rounded-xl text-sm"
+                className="clay-btn px-4 py-2 rounded-xl text-sm ml-auto flex-shrink-0"
               >
                 Ask <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -191,7 +194,7 @@ export default function Home() {
         </form>
 
         {/* Feature triptych */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full mt-12">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full mt-10">
           {[
             {
               icon: BookOpen,
@@ -215,8 +218,8 @@ export default function Home() {
               bg: 'bg-rose-500/10',
             },
           ].map(card => (
-            <div key={card.title} className="clay-card p-5 flex flex-col gap-3 hover:-translate-y-1 transition-transform duration-200 cursor-default">
-              <div className={`w-8 h-8 rounded-xl ${card.bg} flex items-center justify-center`}>
+            <div key={card.title} className="clay-card p-4 flex flex-col gap-3 hover:-translate-y-1 transition-transform duration-200 cursor-default">
+              <div className={`w-8 h-8 rounded-xl ${card.bg} flex items-center justify-center flex-shrink-0`}>
                 <card.icon className={`w-4 h-4 ${card.color}`} />
               </div>
               <div>
@@ -227,8 +230,8 @@ export default function Home() {
           ))}
         </div>
 
-        <p className="mt-10 text-[11px] text-muted-foreground/30 font-mono">
-          Hello, {profile.name} — ready to learn?
+        <p className="mt-8 text-[11px] text-muted-foreground/30 font-mono">
+          Hello, {firstName} — ready to learn?
         </p>
       </div>
     </div>
