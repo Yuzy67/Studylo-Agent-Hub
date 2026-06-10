@@ -1,18 +1,9 @@
 import { useState } from 'react';
-import { Notebook, Loader2, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { Notebook, Loader2, ChevronLeft, ChevronRight, RotateCcw, Sparkles, BookOpen, FileText } from 'lucide-react';
 import { useCreateFlashcards, useSummarizeNotes } from '@workspace/api-client-react';
 
-interface Flashcard {
-  id: string;
-  front: string;
-  back: string;
-}
-
-interface SummaryResult {
-  summary: string;
-  bulletPoints: string[];
-  keyTerms: string[];
-}
+interface Flashcard { id: string; front: string; back: string; }
+interface SummaryResult { summary: string; bulletPoints: string[]; keyTerms: string[]; }
 
 function FlashcardDeck({ cards }: { cards: Flashcard[] }) {
   const [index, setIndex] = useState(0);
@@ -24,16 +15,28 @@ function FlashcardDeck({ cards }: { cards: Flashcard[] }) {
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <p className="text-xs text-muted-foreground font-mono">{index + 1} / {cards.length}</p>
+      {/* Counter */}
+      <div className="flex items-center gap-3">
+        <span className="text-xs text-muted-foreground/50 font-mono">{index + 1} of {cards.length}</span>
+        <div className="flex gap-1">
+          {cards.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => { setIndex(i); setFlipped(false); }}
+              className={`h-1 rounded-full transition-all duration-200 ${i === index ? 'w-5 bg-violet-400' : 'w-1.5 bg-white/[0.12] hover:bg-white/20'}`}
+            />
+          ))}
+        </div>
+      </div>
 
       {/* Flip card */}
       <div
-        className="relative w-full max-w-md h-48 cursor-pointer"
+        className="relative w-full max-w-md h-52 cursor-pointer select-none"
         style={{ perspective: '1000px' }}
         onClick={() => setFlipped(f => !f)}
       >
         <div
-          className="relative w-full h-full transition-transform duration-500"
+          className="relative w-full h-full transition-transform duration-500 ease-out"
           style={{ transformStyle: 'preserve-3d', transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)' }}
         >
           {/* Front */}
@@ -41,29 +44,37 @@ function FlashcardDeck({ cards }: { cards: Flashcard[] }) {
             className="absolute inset-0 clay-card flex flex-col items-center justify-center p-6 text-center gap-3"
             style={{ backfaceVisibility: 'hidden' }}
           >
-            <span className="text-xs text-primary font-mono uppercase tracking-wider">Question</span>
+            <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-violet-400/70 bg-violet-500/10 px-2 py-0.5 rounded-full">Question</span>
             <p className="text-foreground font-medium text-sm leading-relaxed">{card.front}</p>
-            <span className="text-xs text-muted-foreground">Click to reveal</span>
+            <p className="text-[10px] text-muted-foreground/40 flex items-center gap-1 mt-1">
+              <RotateCcw className="w-2.5 h-2.5" /> tap to reveal answer
+            </p>
           </div>
           {/* Back */}
           <div
-            className="absolute inset-0 clay-card flex flex-col items-center justify-center p-6 text-center gap-3 bg-primary/10"
-            style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+            className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center gap-3 rounded-[20px]"
+            style={{
+              backfaceVisibility: 'hidden',
+              transform: 'rotateY(180deg)',
+              background: 'linear-gradient(145deg, #1E1630, #251940)',
+              border: '1px solid rgba(167,139,250,0.18)',
+              boxShadow: '0 1px 0 rgba(255,255,255,0.06) inset, 0 8px 24px rgba(0,0,0,0.35)',
+            }}
           >
-            <span className="text-xs text-primary font-mono uppercase tracking-wider">Answer</span>
+            <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-emerald-400/70 bg-emerald-500/10 px-2 py-0.5 rounded-full">Answer</span>
             <p className="text-foreground text-sm leading-relaxed">{card.back}</p>
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
-        <button onClick={prev} className="p-2 rounded-xl bg-card/60 border border-primary/10 hover:border-primary/30 text-muted-foreground hover:text-foreground transition-colors">
+      <div className="flex items-center gap-3">
+        <button onClick={prev} className="clay-ghost p-2.5 rounded-xl" title="Previous card">
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <button onClick={() => setFlipped(false)} className="p-2 rounded-xl bg-card/60 border border-primary/10 hover:border-primary/30 text-muted-foreground hover:text-foreground transition-colors">
-          <RotateCcw className="w-4 h-4" />
+        <button onClick={() => setFlipped(false)} className="clay-ghost p-2.5 rounded-xl" title="Reset card">
+          <RotateCcw className="w-3.5 h-3.5" />
         </button>
-        <button onClick={next} className="p-2 rounded-xl bg-card/60 border border-primary/10 hover:border-primary/30 text-muted-foreground hover:text-foreground transition-colors">
+        <button onClick={next} className="clay-ghost p-2.5 rounded-xl" title="Next card">
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
@@ -100,29 +111,36 @@ export default function Notes() {
   const loading = summarizeMutation.isPending || flashcardsMutation.isPending;
 
   return (
-    <div className="min-h-full p-6 max-w-3xl mx-auto dark">
+    <div className="min-h-full p-5 max-w-3xl mx-auto dark">
+
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-9 h-9 rounded-xl bg-primary/20 border border-primary/30 flex items-center justify-center">
-            <Notebook className="w-5 h-5 text-primary" />
+      <div className="mb-7 pt-1">
+        <div className="flex items-center gap-3 mb-1">
+          <div className="w-10 h-10 rounded-2xl bg-rose-500/15 border border-rose-500/20 flex items-center justify-center">
+            <Notebook className="w-5 h-5 text-rose-400" />
           </div>
-          <h1 className="font-serif text-2xl font-bold text-foreground">Smart Notes</h1>
+          <div>
+            <h1 className="font-serif text-xl font-bold text-foreground leading-none">Smart Notes</h1>
+            <p className="text-xs text-muted-foreground/60 mt-0.5">Paste notes → get summaries, key terms, and flip-card flashcards</p>
+          </div>
         </div>
-        <p className="text-muted-foreground text-sm">Paste your notes — get summaries, key terms, and flashcards.</p>
       </div>
 
       {/* Notes input */}
-      <div className="glass-panel rounded-2xl p-5 mb-5">
-        <label className="block text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider">Your Notes</label>
+      <div className="glass-panel rounded-2xl p-4 mb-4">
+        <div className="flex items-center justify-between mb-2.5">
+          <label className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-[0.12em]">
+            Your Notes
+          </label>
+          <span className="text-[10px] text-muted-foreground/40 font-mono">{notes.length} chars</span>
+        </div>
         <textarea
           value={notes}
           onChange={e => setNotes(e.target.value)}
-          placeholder="Paste your notes, lecture text, or any study material here..."
+          placeholder="Paste your notes, lecture text, or any study material here… the AI will extract the key ideas and create flashcards."
           rows={8}
-          className="w-full bg-transparent text-foreground placeholder:text-muted-foreground/40 resize-none outline-none text-sm leading-relaxed"
+          className="w-full bg-transparent text-foreground placeholder:text-muted-foreground/30 resize-none outline-none text-sm leading-relaxed"
         />
-        <div className="text-xs text-muted-foreground text-right mt-1 font-mono">{notes.length} chars</div>
       </div>
 
       {/* Action buttons */}
@@ -130,18 +148,24 @@ export default function Notes() {
         <button
           onClick={handleSummarize}
           disabled={!notes.trim() || loading}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-medium text-sm disabled:opacity-40 hover:bg-[#6D28D9] transition-all duration-150 hover:scale-105 active:scale-95 shadow-[0_0_16px_rgba(124,58,237,0.3)]"
+          className="clay-btn px-5 py-2.5 rounded-xl text-sm flex-1 sm:flex-none justify-center"
+          title="Generate a summary with key points and terms"
         >
-          {summarizeMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-          Summarize
+          {summarizeMutation.isPending
+            ? <><Loader2 className="w-4 h-4 animate-spin" /> Summarizing…</>
+            : <><FileText className="w-4 h-4" /> Summarize Notes</>
+          }
         </button>
         <button
           onClick={handleFlashcards}
           disabled={!notes.trim() || loading}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-secondary text-foreground font-medium text-sm border border-primary/20 disabled:opacity-40 hover:border-primary/40 transition-all duration-150 hover:scale-105 active:scale-95"
+          className="clay-ghost px-5 py-2.5 rounded-xl text-sm flex-1 sm:flex-none justify-center"
+          title="Generate 8 flip-card flashcards from your notes"
         >
-          {flashcardsMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-          Generate Flashcards
+          {flashcardsMutation.isPending
+            ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
+            : <><BookOpen className="w-4 h-4" /> Make Flashcards</>
+          }
         </button>
       </div>
 
@@ -149,31 +173,38 @@ export default function Notes() {
       {(summary || flashcards) && (
         <div className="glass-panel rounded-2xl overflow-hidden">
           {/* Tab bar */}
-          <div className="flex border-b border-primary/10">
+          <div className="flex border-b border-white/[0.06]">
             {summary !== null && (
               <button
                 onClick={() => setActiveTab('summary')}
-                className={`px-5 py-3 text-xs font-medium transition-colors ${activeTab === 'summary' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`flex items-center gap-1.5 px-5 py-3 text-xs font-medium transition-colors ${
+                  activeTab === 'summary'
+                    ? 'text-violet-300 border-b-2 border-violet-400/60'
+                    : 'text-muted-foreground/60 hover:text-foreground'
+                }`}
               >
-                Summary
+                <Sparkles className="w-3 h-3" /> Summary
               </button>
             )}
             {flashcards !== null && (
               <button
                 onClick={() => setActiveTab('flashcards')}
-                className={`px-5 py-3 text-xs font-medium transition-colors ${activeTab === 'flashcards' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`flex items-center gap-1.5 px-5 py-3 text-xs font-medium transition-colors ${
+                  activeTab === 'flashcards'
+                    ? 'text-violet-300 border-b-2 border-violet-400/60'
+                    : 'text-muted-foreground/60 hover:text-foreground'
+                }`}
               >
-                Flashcards ({flashcards.length})
+                <BookOpen className="w-3 h-3" /> Flashcards ({flashcards.length})
               </button>
             )}
           </div>
 
           <div className="p-5">
-            {/* Loading skeleton */}
             {loading && (
               <div className="flex flex-col gap-3">
-                {[...Array(4)].map((_, i) => (
-                  <div key={i} className="h-3 rounded-full bg-primary/10 animate-pulse" style={{ width: `${60 + Math.random() * 35}%` }} />
+                {[75, 55, 85, 60, 70].map((w, i) => (
+                  <div key={i} className="h-2.5 rounded-full bg-white/[0.05] animate-pulse" style={{ width: `${w}%` }} />
                 ))}
               </div>
             )}
@@ -183,16 +214,16 @@ export default function Notes() {
               <div className="space-y-5">
                 <div>
                   <h3 className="font-serif font-semibold text-sm text-foreground mb-2">Summary</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{summary.summary}</p>
+                  <p className="text-sm text-muted-foreground/80 leading-relaxed">{summary.summary}</p>
                 </div>
                 {summary.bulletPoints?.length > 0 && (
                   <div>
                     <h3 className="font-serif font-semibold text-sm text-foreground mb-2">Key Points</h3>
-                    <ul className="space-y-1.5">
+                    <ul className="space-y-2">
                       {summary.bulletPoints.map((point, i) => (
-                        <li key={i} className="flex gap-2 text-sm text-muted-foreground">
-                          <span className="text-primary mt-0.5 flex-shrink-0">•</span>
-                          <span>{point}</span>
+                        <li key={i} className="flex gap-2.5 text-sm text-muted-foreground/80">
+                          <span className="text-violet-400 mt-0.5 flex-shrink-0">·</span>
+                          <span className="leading-relaxed">{point}</span>
                         </li>
                       ))}
                     </ul>
@@ -203,7 +234,7 @@ export default function Notes() {
                     <h3 className="font-serif font-semibold text-sm text-foreground mb-2">Key Terms</h3>
                     <div className="flex flex-wrap gap-2">
                       {summary.keyTerms.map(term => (
-                        <span key={term} className="px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/20 text-primary text-xs font-mono">
+                        <span key={term} className="px-2.5 py-1 rounded-lg bg-violet-500/10 border border-violet-500/20 text-violet-300 text-xs font-mono">
                           {term}
                         </span>
                       ))}

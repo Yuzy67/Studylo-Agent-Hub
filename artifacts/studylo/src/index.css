@@ -69,71 +69,65 @@
 }
 
 :root, .dark {
-  --button-outline: rgba(255,255,255, .10);
-  --badge-outline: rgba(255,255,255, .05);
+  /* Warm deep purple-black — not cold/clinical */
+  --background: 264 18% 7%;
 
-  --opaque-button-border-intensity: 9;
+  /* Soft off-white foreground */
+  --foreground: 250 15% 94%;
 
-  --elevate-1: rgba(255,255,255, .04);
-  --elevate-2: rgba(255,255,255, .09);
+  --border: 264 30% 22%;
 
-  /* Background: #0A0A0F */
-  --background: 240 20% 5%;
-  
-  /* Text primary: #F9FAFB */
-  --foreground: 210 20% 98%;
+  /* Surfaces */
+  --card: 264 18% 10%;
+  --card-foreground: 250 15% 94%;
+  --card-border: 264 30% 22%;
 
-  /* Border: rgba(124,58,237,0.2) approx */
-  --border: 262 83% 58%;
+  --sidebar: 264 20% 8%;
+  --sidebar-foreground: 250 15% 94%;
+  --sidebar-border: 264 30% 18%;
+  --sidebar-primary: 258 76% 62%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 264 18% 13%;
+  --sidebar-accent-foreground: 250 15% 94%;
+  --sidebar-ring: 258 76% 62%;
 
-  /* Surface: #111118 */
-  --card: 240 17% 8%;
-  --card-foreground: 210 20% 98%;
-  --card-border: 262 83% 58%;
+  --popover: 264 18% 10%;
+  --popover-foreground: 250 15% 94%;
+  --popover-border: 264 30% 22%;
 
-  --sidebar: 240 17% 8%;
-  --sidebar-foreground: 210 20% 98%;
-  --sidebar-border: 262 83% 58%;
-  --sidebar-primary: 262 83% 58%;
-  --sidebar-primary-foreground: 210 20% 98%;
-  --sidebar-accent: 240 16% 12%;
-  --sidebar-accent-foreground: 210 20% 98%;
-  --sidebar-ring: 262 83% 58%;
+  /* Softer violet (less electric, more refined) */
+  --primary: 258 76% 62%;
+  --primary-foreground: 0 0% 100%;
 
-  --popover: 240 17% 8%;
-  --popover-foreground: 210 20% 98%;
-  --popover-border: 262 83% 58%;
+  --secondary: 264 16% 14%;
+  --secondary-foreground: 250 15% 94%;
 
-  /* Purple core: #7C3AED */
-  --primary: 262 83% 58%;
-  --primary-foreground: 210 20% 98%;
+  --muted: 264 16% 13%;
+  --muted-foreground: 258 12% 60%;
 
-  /* Surface elevated: #1A1A24 */
-  --secondary: 240 16% 12%;
-  --secondary-foreground: 210 20% 98%;
+  --accent: 258 76% 62%;
+  --accent-foreground: 0 0% 100%;
 
-  /* Text secondary: #9CA3AF for muted */
-  --muted: 240 16% 12%;
-  --muted-foreground: 218 11% 65%;
+  --destructive: 0 72% 55%;
+  --destructive-foreground: 0 0% 100%;
 
-  --accent: 262 83% 58%;
-  --accent-foreground: 210 20% 98%;
+  --input: 264 16% 14%;
+  --ring: 258 76% 62%;
 
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 210 20% 98%;
-
-  --input: 240 16% 12%;
-  --ring: 262 83% 58%;
-  --chart-1: 262 83% 58%;
-  --chart-2: 255 92% 76%;
-  --chart-3: 180 80% 60%;
-  --chart-4: 300 80% 60%;
-  --chart-5: 0 80% 60%;
+  --chart-1: 258 76% 62%;
+  --chart-2: 280 60% 70%;
+  --chart-3: 200 70% 60%;
+  --chart-4: 340 60% 65%;
+  --chart-5: 40 80% 60%;
 
   --app-font-sans: 'DM Sans', sans-serif;
   --app-font-serif: 'Syne', sans-serif;
   --app-font-mono: 'JetBrains Mono', monospace;
   --radius: .75rem;
+
+  /* Clay depth color — darker variant of primary */
+  --clay-depth: #3B1E8A;
+  --clay-depth-hover: #4A2599;
 }
 
 @layer base {
@@ -144,16 +138,170 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
   }
-  
+
   h1, h2, h3, h4, h5, h6 {
     @apply font-serif;
   }
+
+  /* Smooth scrollbar */
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(139,92,246,0.25);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(139,92,246,0.4);
+  }
 }
 
+/* ── Glassmorphism panel — frosted, not glowing ── */
 .glass-panel {
-  @apply bg-card/60 backdrop-blur-[20px] border border-primary/20 shadow-[0_4px_30px_rgba(124,58,237,0.1)];
+  background: rgba(20, 15, 35, 0.65);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
+/* ── Claymorphism card — soft depth, tactile ── */
 .clay-card {
-  @apply bg-card border border-primary/10 rounded-[24px] shadow-[inset_0_2px_4px_rgba(255,255,255,0.05),0_8px_20px_rgba(0,0,0,0.4)];
+  background: linear-gradient(145deg, #1E1630, #170F2A);
+  border: 1px solid rgba(167, 139, 250, 0.1);
+  border-radius: 20px;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,0.06) inset,
+    0 -1px 0 rgba(0,0,0,0.2) inset,
+    0 8px 24px rgba(0, 0, 0, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* ── Clay primary button — pushes down on press ── */
+.clay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  background: linear-gradient(170deg, #8B5CF6, #7C3AED);
+  color: white;
+  box-shadow:
+    0 4px 0 0 #3B1E8A,
+    0 6px 20px rgba(124, 58, 237, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  will-change: transform;
+}
+.clay-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 5px 0 0 #3B1E8A,
+    0 8px 24px rgba(124, 58, 237, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.clay-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 0 #3B1E8A,
+    0 2px 8px rgba(124, 58, 237, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.clay-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* ── Clay ghost button — outlined, glassy ── */
+.clay-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s;
+  background: rgba(139, 92, 246, 0.07);
+  border: 1px solid rgba(139, 92, 246, 0.22);
+  color: rgba(200, 185, 255, 0.9);
+  box-shadow:
+    0 3px 0 0 rgba(0,0,0,0.25),
+    0 4px 12px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.clay-ghost:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(139, 92, 246, 0.4);
+  background: rgba(139, 92, 246, 0.12);
+  box-shadow:
+    0 4px 0 0 rgba(0,0,0,0.3),
+    0 6px 16px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.clay-ghost:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 0 rgba(0,0,0,0.25),
+    0 2px 6px rgba(0, 0, 0, 0.15);
+}
+.clay-ghost:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── Mode pill — claymorphic selection chip ── */
+.mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: 999px;
+  padding: 5px 12px;
+  transition: all 0.15s ease;
+  border: 1px solid rgba(139, 92, 246, 0.15);
+  background: rgba(26, 18, 48, 0.7);
+  color: rgba(180, 165, 230, 0.8);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04);
+  cursor: pointer;
+}
+.mode-pill:hover {
+  border-color: rgba(139, 92, 246, 0.35);
+  background: rgba(139, 92, 246, 0.12);
+  color: rgba(220, 210, 255, 0.95);
+  transform: translateY(-1px);
+}
+.mode-pill.active {
+  background: linear-gradient(145deg, #8B5CF6, #7C3AED);
+  border-color: #8B5CF6;
+  color: white;
+  box-shadow:
+    0 3px 0 #3B1E8A,
+    0 4px 14px rgba(124, 58, 237, 0.22),
+    inset 0 1px 0 rgba(255,255,255,0.15);
+  transform: translateY(-1px);
+}
+
+/* ── Nav item ── */
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: 1px solid transparent;
+}
+.nav-item:hover {
+  background: rgba(139, 92, 246, 0.07);
+  border-color: rgba(139, 92, 246, 0.12);
+}
+.nav-item.active {
+  background: rgba(139, 92, 246, 0.12);
+  border-color: rgba(139, 92, 246, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 2px 8px rgba(0,0,0,0.15);
 }
